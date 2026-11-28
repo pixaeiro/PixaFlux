@@ -1,7 +1,9 @@
 #include <iostream>
 
-int main(int argc, char* argv[])
+#include <Engine/Node.h>
+
+int main(int argc, char** argv)
 {
-	std::cout << "Hello, PixaFlux!" << std::endl;
+
 	return 0;
 }
