@@ -1,9 +1,11 @@
 # Engine
 
-SET(HEADER_FILES "Node.h"
+SET(HEADER_FILES "ImageNodes.h"
+                 "Node.h"
 )
 
-SET(SOURCE_FILES "Node.cpp"
+SET(SOURCE_FILES "ImageNodes.cpp"
+                 "Node.cpp"
 )
 
 SOURCE_GROUP("Files" FILES ${HEADER_FILES} ${SOURCE_FILES})

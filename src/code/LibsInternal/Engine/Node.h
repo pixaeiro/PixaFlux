@@ -11,6 +11,20 @@ class Node
 {
 public:
 
+	class InputSocket
+	{
+	public:
+		std::string _name;
+		std::pair<Node*, std::string> _connection;
+	};
+
+	class OutputSocket
+	{
+	public:
+		std::string _name;
+		std::list<std::pair<Node*, std::string>> _connections;
+	};
+
 	// Constructors
 
 	Node(std::string name);
@@ -31,10 +45,56 @@ public:
 	size_t numChildren();
 	Node* child(std::string name);
 
+	// Inputs
+
+	size_t numInputSockets() const;
+	std::string inputSocket(size_t i) const;
+	bool hasInputSocket(std::string in_socket) const;
+	bool canSetInput(std::string in_socket) const;
+	bool isInput(std::string in_socket, Node* out_node, std::string out_socket) const;
+	bool setInput(std::string in_socket, Node* out_node, std::string out_socket);
+	bool removeInput(std::string in_socket, Node* out_node, std::string out_socket);
+	Node* inputConnectedNode(std::string in_socket) const;
+	std::string inputConnectedSocket(std::string in_socket) const;
+
+	// Outputs
+
+	size_t numOutputSockets() const;
+	std::string outputSocket(size_t i) const;
+	bool hasOutputSocket(std::string out_socket) const;
+	bool addOutput(std::string out_socket, Node* in_node, std::string in_socket);
+	bool removeOutput(std::string out_socket, Node* in_node, std::string in_socket);
+	bool isOutput(std::string out_socket, Node* in_node, std::string in_socket);
+
+	// Connections
+
+	bool connect(Node* out_node, std::string out_socket, Node* in_node, std::string in_socket);
+	bool disconnect(Node* out_node, std::string out_socket, Node* in_node, std::string in_socket);
+
+protected:
+
+	// Sockets
+
+	bool declareInputSockets(const std::vector<std::string>& sockets);
+	bool declareOutputSockets(const std::vector<std::string>& sockets);
+
 private:
 
 	std::string _name;
 
 	Node* _parent;
 	std::list<std::unique_ptr<Node>> _children;
+
+	std::vector<InputSocket> _input_sockets;
+	std::vector<OutputSocket> _output_sockets;
+};
+
+// I O   N O D E
+
+class IoNode : public Node
+{
+public:
+
+	IoNode(std::string name);
+	~IoNode();
 };
