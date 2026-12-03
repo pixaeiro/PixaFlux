@@ -48,7 +48,7 @@ namespace Engine
 
 	TEST_CLASS(NodeConnections)
 	{
-		TEST_METHOD(ConnectToOne)
+		TEST_METHOD(ConnectSingleOne)
 		{
 			std::unique_ptr<Node> project = std::make_unique<Node>("project");
 
@@ -57,12 +57,14 @@ namespace Engine
 
 			Assert::IsTrue(project->connect(constant, "output", io, "input"));
 
-			Assert::IsTrue(io->inputConnectedNode("input") == constant);
+			Assert::IsFalse(io->inputConnections("input").empty());
 
 			Assert::IsTrue(project->disconnect(constant, "output", io, "input"));
+
+			Assert::IsTrue(io->inputConnections("input").empty());
 		}
 
-		TEST_METHOD(ConnectToTwo)
+		TEST_METHOD(ConnectSingleTwo)
 		{
 			std::unique_ptr<Node> project = std::make_unique<Node>("project");
 
@@ -73,11 +75,36 @@ namespace Engine
 			Assert::IsTrue(project->connect(constant, "output", io_a, "input"));
 			Assert::IsTrue(project->connect(constant, "output", io_b, "input"));
 
-			Assert::IsTrue(io_a->inputConnectedNode("input") == constant);
-			Assert::IsTrue(io_b->inputConnectedNode("input") == constant);
+			Assert::IsFalse(io_a->inputConnections("input").empty());
+			Assert::IsFalse(io_b->inputConnections("input").empty());
 
 			Assert::IsTrue(project->disconnect(constant, "output", io_a, "input"));
 			Assert::IsTrue(project->disconnect(constant, "output", io_b, "input"));
+			
+			Assert::IsTrue(io_a->inputConnections("input").empty());
+			Assert::IsTrue(io_b->inputConnections("input").empty());
+		}
+
+		TEST_METHOD(ConnectMulti)
+		{
+			std::unique_ptr<Node> project = std::make_unique<Node>("project");
+
+			ConstantImageNode* constant_a = (ConstantImageNode*)project->addChild(std::move(std::make_unique<ConstantImageNode>("constant_a")));
+			ConstantImageNode* constant_b = (ConstantImageNode*)project->addChild(std::move(std::make_unique<ConstantImageNode>("constant_b")));
+			MixImageNode* mix = (MixImageNode*)project->addChild(std::move(std::make_unique<MixImageNode>("mix")));
+
+			Assert::IsTrue(project->connect(constant_a, "output", mix, "input"));
+			Assert::IsTrue(project->connect(constant_b, "output", mix, "input"));
+
+			Assert::IsTrue(mix->inputConnections("input").size() == 2);
+
+			Assert::IsTrue(project->disconnect(constant_a, "output", mix, "input"));
+
+			Assert::IsTrue(mix->inputConnections("input").size() == 1);
+
+			Assert::IsTrue(project->disconnect(constant_b, "output", mix, "input"));
+
+			Assert::IsTrue(mix->inputConnections("input").empty());
 		}
 	};
 }

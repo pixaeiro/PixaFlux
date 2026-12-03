@@ -11,3 +11,16 @@ ConstantImageNode::ConstantImageNode(std::string name)
 ConstantImageNode::~ConstantImageNode()
 {
 }
+
+// M I X   I M A G E   N O D E
+
+MixImageNode::MixImageNode(std::string name)
+	: Node(name)
+{
+	declareInputMultiSockets({ "input" });
+	declareOutputSockets({ "output" });
+}
+
+MixImageNode::~MixImageNode()
+{
+}

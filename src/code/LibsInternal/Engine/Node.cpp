@@ -102,7 +102,7 @@ Node* Node::child(std::string name)
 
 // Sockets
 
-bool Node::declareInputSockets(const std::vector<std::string>& sockets)
+bool Node::declareInputSingleSockets(const std::vector<std::string>& sockets)
 {
 	for (size_t i = 0; i < sockets.size(); ++i)
 	{
@@ -117,9 +117,32 @@ bool Node::declareInputSockets(const std::vector<std::string>& sockets)
 
 	for (auto socket : sockets)
 	{
-		InputSocket s;
+		InputSingleSocket s;
 		s._name = socket;
-		_input_sockets.push_back(s);
+		_input_single_sockets.push_back(s);
+	}
+
+	return true;
+}
+
+bool Node::declareInputMultiSockets(const std::vector<std::string>& sockets)
+{
+	for (size_t i = 0; i < sockets.size(); ++i)
+	{
+		for (size_t j = i + 1; j < sockets.size(); ++j)
+		{
+			if (sockets[i] == sockets[j])
+			{
+				return false;
+			}
+		}
+	}
+
+	for (auto name : sockets)
+	{
+		InputMultiSocket s;
+		s._name = name;
+		_input_multi_sockets.push_back(s);
 	}
 
 	return true;
@@ -152,14 +175,21 @@ bool Node::declareOutputSockets(const std::vector<std::string>& sockets)
 
 size_t Node::numInputSockets() const
 {
-	return _input_sockets.size();
+	return _input_single_sockets.size() + _input_multi_sockets.size();
 }
 
 std::string Node::inputSocket(size_t i) const
 {
-	if (i < _input_sockets.size())
+	if (i < _input_single_sockets.size())
 	{
-		return _input_sockets[i]._name;
+		return _input_single_sockets[i]._name;
+	}
+
+	i -= _input_single_sockets.size();
+
+	if (i < _input_multi_sockets.size())
+	{
+		return _input_multi_sockets[i]._name;
 	}
 
 	return std::string();
@@ -167,9 +197,17 @@ std::string Node::inputSocket(size_t i) const
 
 bool Node::hasInputSocket(std::string in_socket) const
 {
-	for (size_t i = 0; i < _input_sockets.size(); ++i)
+	for (size_t i = 0; i < _input_single_sockets.size(); ++i)
 	{
-		if (_input_sockets[i]._name == in_socket)
+		if (_input_single_sockets[i]._name == in_socket)
+		{
+			return true;
+		}
+	}
+
+	for (size_t i = 0; i < _input_multi_sockets.size(); ++i)
+	{
+		if (_input_multi_sockets[i]._name == in_socket)
 		{
 			return true;
 		}
@@ -180,13 +218,27 @@ bool Node::hasInputSocket(std::string in_socket) const
 
 bool Node::isInput(std::string in_socket, Node* out_node, std::string out_socket) const
 {
-	for (size_t i = 0; i < _input_sockets.size(); ++i)
+	for (size_t i = 0; i < _input_single_sockets.size(); ++i)
 	{
-		if (_input_sockets[i]._name == in_socket)
+		if (_input_single_sockets[i]._name == in_socket)
 		{
-			if (_input_sockets[i]._connection.first == out_node && _input_sockets[i]._connection.second == out_socket)
+			if (_input_single_sockets[i]._connection.first == out_node && _input_single_sockets[i]._connection.second == out_socket)
 			{
 				return true;
+			}
+		}
+	}
+
+	for (size_t i = 0; i < _input_multi_sockets.size(); ++i)
+	{
+		if (_input_multi_sockets[i]._name == in_socket)
+		{
+			for (auto output : _input_multi_sockets[i]._connections)
+			{
+				if (output.first == out_node && output.second == out_socket)
+				{
+					return true;
+				}
 			}
 		}
 	}
@@ -196,14 +248,22 @@ bool Node::isInput(std::string in_socket, Node* out_node, std::string out_socket
 
 bool Node::canSetInput(std::string in_socket) const
 {
-	for (size_t i = 0; i < _input_sockets.size(); ++i)
+	for (size_t i = 0; i < _input_single_sockets.size(); ++i)
 	{
-		if (_input_sockets[i]._name == in_socket)
+		if (_input_single_sockets[i]._name == in_socket)
 		{
-			if (_input_sockets[i]._connection.first == nullptr)
+			if (_input_single_sockets[i]._connection.first == nullptr)
 			{
 				return true;
 			}
+		}
+	}
+
+	for (size_t i = 0; i < _input_multi_sockets.size(); ++i)
+	{
+		if (_input_multi_sockets[i]._name == in_socket)
+		{
+			return true;
 		}
 	}
 
@@ -212,12 +272,21 @@ bool Node::canSetInput(std::string in_socket) const
 
 bool Node::setInput(std::string in_socket, Node* out_node, std::string out_socket)
 {
-	for (size_t i = 0; i < _input_sockets.size(); ++i)
+	for (size_t i = 0; i < _input_single_sockets.size(); ++i)
 	{
-		if (_input_sockets[i]._name == in_socket && _input_sockets[i]._connection.first == nullptr)
+		if (_input_single_sockets[i]._name == in_socket && _input_single_sockets[i]._connection.first == nullptr)
 		{
-			_input_sockets[i]._connection.first = out_node;
-			_input_sockets[i]._connection.second = out_socket;
+			_input_single_sockets[i]._connection.first = out_node;
+			_input_single_sockets[i]._connection.second = out_socket;
+			return true;
+		}
+	}
+
+	for (size_t i = 0; i < _input_multi_sockets.size(); ++i)
+	{
+		if (_input_multi_sockets[i]._name == in_socket)
+		{
+			_input_multi_sockets[i]._connections.push_back({ out_node , out_socket });
 			return true;
 		}
 	}
@@ -227,47 +296,65 @@ bool Node::setInput(std::string in_socket, Node* out_node, std::string out_socke
 
 bool Node::removeInput(std::string in_socket, Node* out_node, std::string out_socket)
 {
-	for (size_t i = 0; i < _input_sockets.size(); ++i)
+	for (size_t i = 0; i < _input_single_sockets.size(); ++i)
 	{
-		if (_input_sockets[i]._name == in_socket)
+		if (_input_single_sockets[i]._name == in_socket)
 		{
-			if (_input_sockets[i]._connection.first == out_node && _input_sockets[i]._connection.second == out_socket)
+			if (_input_single_sockets[i]._connection.first == out_node && _input_single_sockets[i]._connection.second == out_socket)
 			{
-				_input_sockets[i]._connection.first = nullptr;
-				_input_sockets[i]._connection.second = std::string();
+				_input_single_sockets[i]._connection.first = nullptr;
+				_input_single_sockets[i]._connection.second = std::string();
 			}
 
 			return true;
 		}
 	}
 
+	for (size_t i = 0; i < _input_multi_sockets.size(); ++i)
+	{
+		if (_input_multi_sockets[i]._name == in_socket)
+		{
+			for (std::list<std::pair<Node*, std::string>>::iterator it = _input_multi_sockets[i]._connections.begin(); it != _input_multi_sockets[i]._connections.end(); ++it)
+			{
+				if (it->first == out_node && it->second == out_socket)
+				{
+					_input_multi_sockets[i]._connections.erase(it);
+					return true;
+				}
+			}
+		}
+	}
+
 	return false;
 }
 
-Node* Node::inputConnectedNode(std::string in_socket) const
+std::list<std::pair<Node*, std::string>> Node::inputConnections(std::string in_socket) const
 {
-	for (size_t i = 0; i < _input_sockets.size(); ++i)
+	std::list<std::pair<Node*, std::string>> connections;
+
+	for (size_t i = 0; i < _input_single_sockets.size(); ++i)
 	{
-		if (_input_sockets[i]._name == in_socket)
+		if (_input_single_sockets[i]._name == in_socket)
 		{
-			return _input_sockets[i]._connection.first;
+			if (_input_single_sockets[i]._connection.first != nullptr)
+			{
+				connections.push_back({ _input_single_sockets[i]._connection.first, _input_single_sockets[i]._connection.second });
+			}
 		}
 	}
 
-	return nullptr;
-}
-
-std::string Node::inputConnectedSocket(std::string in_socket) const
-{
-	for (size_t i = 0; i < _input_sockets.size(); ++i)
+	for (size_t i = 0; i < _input_multi_sockets.size(); ++i)
 	{
-		if (_input_sockets[i]._name == in_socket)
+		if (_input_multi_sockets[i]._name == in_socket)
 		{
-			return _input_sockets[i]._connection.second;
+			for (auto connection : _input_multi_sockets[i]._connections)
+			{
+				connections.push_back(connection);
+			}
 		}
 	}
 
-	return std::string();
+	return connections;
 }
 
 // Outputs
@@ -443,7 +530,7 @@ bool Node::disconnect(Node* out_node, std::string out_socket, Node* in_node, std
 IoNode::IoNode(std::string name)
 	: Node(name)
 {
-	declareInputSockets({ "input" });
+	declareInputSingleSockets({ "input" });
 	declareOutputSockets({ "output" });
 }
 

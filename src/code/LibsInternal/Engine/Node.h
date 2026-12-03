@@ -11,11 +11,18 @@ class Node
 {
 public:
 
-	class InputSocket
+	class InputSingleSocket
 	{
 	public:
 		std::string _name;
 		std::pair<Node*, std::string> _connection;
+	};
+
+	class InputMultiSocket
+	{
+	public:
+		std::string _name;
+		std::list<std::pair<Node*, std::string>> _connections;
 	};
 
 	class OutputSocket
@@ -54,8 +61,7 @@ public:
 	bool isInput(std::string in_socket, Node* out_node, std::string out_socket) const;
 	bool setInput(std::string in_socket, Node* out_node, std::string out_socket);
 	bool removeInput(std::string in_socket, Node* out_node, std::string out_socket);
-	Node* inputConnectedNode(std::string in_socket) const;
-	std::string inputConnectedSocket(std::string in_socket) const;
+	std::list<std::pair<Node*, std::string>> inputConnections(std::string in_socket) const;
 
 	// Outputs
 
@@ -75,7 +81,8 @@ protected:
 
 	// Sockets
 
-	bool declareInputSockets(const std::vector<std::string>& sockets);
+	bool declareInputSingleSockets(const std::vector<std::string>& sockets);
+	bool declareInputMultiSockets(const std::vector<std::string>& sockets);
 	bool declareOutputSockets(const std::vector<std::string>& sockets);
 
 private:
@@ -85,7 +92,8 @@ private:
 	Node* _parent;
 	std::list<std::unique_ptr<Node>> _children;
 
-	std::vector<InputSocket> _input_sockets;
+	std::vector<InputSingleSocket> _input_single_sockets;
+	std::vector<InputMultiSocket> _input_multi_sockets;
 	std::vector<OutputSocket> _output_sockets;
 };
 
